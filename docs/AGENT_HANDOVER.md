@@ -2,6 +2,15 @@
 
 **Purpose:** Give the next coding agent one reliable starting point for the product, current implementation, roadmap, repository layout, and VPS workflow. Read this file together with the current handoff at the top of `SITREP.md`.
 
+## Current Phase 4 handoff — 2026-12-22
+
+- The first-slice evidence-ledger schema was applied once through Lovable's native migration workflow. Owner-provided inspector results: one applied migration, zero findings, five target tables present with zero rows, and a matching database migration record (ID 1; SHA-256 `714e94a226b1adc85b8748b7afbb3ce802718e8c47cc69fcfb1079e648a4417f`).
+- GitHub `main` contains migration commit `e06e1f4`. The documentation closeout is committed locally ahead of `origin/main`; this workspace lacks GitHub HTTPS credentials and its SSH key is rejected. Push the local commit from an authenticated VPS or PC shell. The generated migration hash matches `docs/farmwise-evidence-ledger-reviewed.sql`. Lovable reports regenerated types and a successful build; do not claim those checks were independently rerun here.
+- The owner downloaded `inbox/fieldwise-orchard-intelligence_261222.backup.zip`, a PostgreSQL custom-format database export. Its timestamp is after the migration commit, so treat it as a post-migration export, not a pre-migration rollback copy. Never add it to Git.
+- **The schema milestone is complete; Phase 4 is not complete.** No sign-in method is enabled, no owner/member is assigned, and the application does not yet write or read evidence through these tables. No real farm or user data exists in the slice.
+- **Next:** settle the sign-in and first-owner decisions, then implement a minimal authenticated evidence workflow. Before using real records, test unauthenticated denial and cross-farm isolation with distinct test identities. Preserve empty/demo-only data until the owner provides real farm details.
+- Older Phase 4 sections below describe the pre-migration state and are historical. The current handoff at the top of `SITREP.md` is authoritative.
+
 ## 1. Project in one minute
 
 FieldWise is intended to become an evidence-led orchard and farm operations platform. The long-term workflow is:
@@ -36,7 +45,7 @@ The present app is an early visual prototype with a working satellite-data slice
 - **Phase 3 is accepted within its recorded scope** (final audit in the top of `SITREP.md`). ECMWF IFS is live for both fixed AOIs and verified against ecCodes 2.42.0. Credentialed ERA5-Land live GRIB1 files for Khanewal and Okara were independently checked against ecCodes 2.50.0: all five requested fields, reference times, P1/P2/time-range metadata, selected cells, 48 hourly timestamps, and hourly precipitation assembly match. The actual CDS messages encode one-hour P1/P2 precipitation intervals; the app uses those amounts directly. The result for the 2026-11-03→2026-11-09 default period is `Partial`, 48/168 timestamps, with five unavailable days. The panel shows all returned hours, retains the old result during refresh and failure, replaces it on success, and clears the result on AOI change. District flood/crop context is regional; PMD remains link-only. The weather panel has no date selector by design for this release; date selection and multi-year rainfall analysis remain deferred.
 - Field-boundary GeoJSON imports require an estate Polygon/MultiPolygon with `properties.role: "estate"`; sector polygons are optional and unmapped sectors are warned about. The validator was corrected to match that documented behavior so an estate-only polygon can be imported. A user-supplied LineString is not itself a field boundary polygon; inspect it for closure/self-intersection before conversion and never invent missing sector geometry.
 - No real surveyed farm boundary, ground observations, scout image ingestion, insect/disease identification, or lab/agronomist-confirmed case workflow.
-- No durable observation/evidence ledger or authenticated farm-scoped operations database. Boundary imports remain local browser storage.
+- The Phase 4 database schema now exists, but it is empty and no dashboard evidence flow uses it yet. Boundary imports remain local browser storage; authenticated farm-scoped persistence is the next implementation slice.
 - No real drone, irrigation sensor/controller, spray/fumigation dispatch, or pollination workflow. Displayed movement/telemetry/actions are demo UI only.
 - No production deployment, public domain, reverse proxy, or public FieldWise port on the VPS.
 
@@ -185,8 +194,9 @@ Key facts a next agent must not re-derive:
 - The grant block in `docs/farmwise-evidence-ledger-reviewed.sql` has been moved before RLS enablement/policies. This is an ordering-only change that retains the reviewed permissions and policies. Local disposable PostgreSQL 16.15 execution passed: five tables, 14 policies, RLS enabled on all five, zero rows; anon select denied, authenticated evidence insert allowed, authenticated evidence update denied. This does not verify Lovable acceptance.
 - The active journal remains empty and SQL remains archived outside `drizzle/migrations/`. The grant-order fix was pushed as `3af3a7d`; the owner confirmed Lovable sync. A read-only inspection after sync reported an empty journal, zero migration inspector entries/findings, no Drizzle history table, and none of the five application tables. The owner then reported Lovable Build Mode credits are exhausted, so no apply was attempted. **Next:** when credits are available, request one native Build Mode migration using the archived SQL, then verify five empty tables, the migration record, and regenerated types. The action may run immediately. Do not use direct SQL or shell migration. No live database change has been made.
 
-### Latest closeout — GitHub and local-PC backup (2026-12-23)
+### Latest closeout — Phase 4 schema migration applied (2026-12-22)
 
-- The VPS worktree was clean and `main` matched `origin/main` at `ca2f97a55eaf60c3bae33bca88e8a49f0fdf5263` before today's SITREP update. No application changes were pending. The closeout is committed locally; its push is pending because this shell has no GitHub credentials.
-- A full-history Git bundle will be created and verified outside the repo at `/opt/fieldwise/backups/fieldwise-main-2026-12-23-final.bundle`, after the final closeout commit, then copied to the Windows PC using the `fieldwise-vps` SSH alias and verified. An earlier pre-final bundle exists; use only the `-final.bundle` file. Do not put backup artifacts in the repo.
-- The latest database/migration inspection is still the owner's 2026-11-12 report (empty journal/history, no five tables). Today's credit balance and database state were not inspected. Before any apply, repeat the read-only migration check and verify credits; only then consider a native Lovable migration.
+- Lovable's native workflow applied the reviewed evidence-ledger SQL once. The owner reports one migration record, inspector zero findings, and all five tables empty. Generated SQL, snapshot, journal, and types are in commit `e06e1f4`.
+- The generated SQL SHA-256 is identical to the reviewed archive. No auth provider, user, farm record, or storage bucket was added.
+- The downloaded database export in `inbox/` is post-migration and is not a Git backup. Keep it out of Git. A full-history Git bundle including the documentation closeout is prepared and verified at `/opt/fieldwise/backups/fieldwise-main-2026-12-22-close.bundle`; it has not yet been copied to the PC.
+- Phase 4 moves next to authentication decisions and the first persisted evidence workflow, followed by live unauthenticated and cross-farm RLS acceptance tests.
